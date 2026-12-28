@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Forex Analyst</title>
+<title>AI Forex Analyst Pro</title>
 <style>
 :root {
   color-scheme: dark;
@@ -15,8 +15,9 @@
   --muted:#a9bbc5;
   --green:#28c995;
   --red:#ff6878;
+  --yellow:#f4bd50;
 }
-* { box-sizing:border-box }
+* {box-sizing:border-box}
 body {
   margin:0;
   background:var(--bg);
@@ -24,37 +25,36 @@ body {
   font-family:system-ui,sans-serif;
 }
 main {
-  max-width:760px;
+  max-width:850px;
   margin:auto;
-  padding:20px 15px;
+  padding:18px 14px 35px;
 }
-h1 { font-size:25px; margin-bottom:5px }
-h2 { font-size:18px }
-p { color:var(--muted) }
+h1 {font-size:25px;margin-bottom:4px}
+h2 {font-size:18px;margin-top:0}
+p {color:var(--muted)}
 .card {
   background:var(--card);
   border:1px solid var(--line);
-  border-radius:12px;
+  border-radius:13px;
   padding:16px;
   margin-top:15px;
 }
 select,button {
   width:100%;
-  padding:12px;
-  margin-top:8px;
+  padding:13px;
+  margin-top:9px;
   border:1px solid var(--line);
-  border-radius:8px;
+  border-radius:9px;
   font-size:16px;
 }
-select {
-  background:#263946;
-  color:white;
-}
+select {background:#263946;color:white}
 button {
   background:#167baf;
   color:white;
   font-weight:bold;
+  cursor:pointer;
 }
+button:disabled {opacity:.5}
 .grid {
   display:grid;
   grid-template-columns:repeat(2,1fr);
@@ -62,48 +62,61 @@ button {
 }
 .item {
   background:#243540;
-  padding:12px;
-  border-radius:8px;
+  padding:13px;
+  border-radius:9px;
 }
 .value {
   font-size:19px;
   font-weight:bold;
   margin-top:5px;
+  overflow-wrap:anywhere;
 }
-.green { color:var(--green) }
-.red { color:var(--red) }
-.small { font-size:12px }
+.green {color:var(--green)}
+.red {color:var(--red)}
+.yellow {color:var(--yellow)}
+.small {font-size:12px}
+.metric {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:9px 0;
+  border-bottom:1px solid var(--line);
+}
+.metric:last-child {border:0}
+#signal {font-size:27px}
+.muted {color:var(--muted)}
 </style>
 </head>
 <body>
 <main>
-<h1>AI Forex Analyst</h1>
-<p>Multi-Timeframe Forex Market Analysis</p>
+
+<h1>AI Forex Analyst Pro</h1>
+<p>Multi-Timeframe Market Scanner H4 / H1 / M15 / M5</p>
 
 <section class="card">
 <h2>Pengaturan Analisis</h2>
 
 <label for="pair">Pasangan Forex</label>
 <select id="pair">
-  <option>EURUSD</option>
-  <option>GBPUSD</option>
-  <option>USDJPY</option>
-  <option>AUDUSD</option>
-  <option>USDCAD</option>
-  <option>USDCHF</option>
-  <option>NZDUSD</option>
-  <option>XAUUSD</option>
+<option value="EURUSD">EUR/USD</option>
+<option value="GBPUSD">GBP/USD</option>
+<option value="USDJPY">USD/JPY</option>
+<option value="AUDUSD">AUD/USD</option>
+<option value="USDCAD">USD/CAD</option>
+<option value="USDCHF">USD/CHF</option>
+<option value="NZDUSD">NZD/USD</option>
+<option value="XAUUSD">XAU/USD (Gold)</option>
 </select>
 
-<button id="analyze">Mulai Analisis</button>
-<p id="status">Menunggu analisis...</p>
+<button id="analyze">MULAI ANALISIS</button>
+<p id="status">Scanner siap. Tekan Mulai Analisis.</p>
 </section>
 
 <section class="card">
-<h2>Hasil Analisis Multi-Timeframe</h2>
+<h2>Analisis Multi-Timeframe</h2>
 <div class="grid">
   <div class="item">
-    <div>H4 — Tren utama</div>
+    <div>H4 — Tren Utama</div>
     <div class="value" id="h4">-</div>
   </div>
   <div class="item">
@@ -122,28 +135,344 @@ button {
 </section>
 
 <section class="card">
-<h2>Sinyal Trading</h2>
+<h2>Hasil Sinyal Trading</h2>
 <div class="value" id="signal">NO TRADE</div>
-<p>Skor kekuatan sinyal: <strong id="score">0/100</strong></p>
-<p>Harga: <span id="price">-</span></p>
-<p>Entry: <span id="entry">-</span></p>
-<p>Take Profit: <span id="tp">-</span></p>
-<p>Stop Loss: <span id="sl">-</span></p>
+<p>Skor konfirmasi: <strong id="score">0/100</strong></p>
+<div class="metric">
+  <span>Harga terakhir</span>
+  <strong id="price">-</strong>
+</div>
+<div class="metric">
+  <span>Entry acuan</span>
+  <strong id="entry">-</strong>
+</div>
+<div class="metric">
+  <span>Take Profit</span>
+  <strong id="tp">-</strong>
+</div>
+<div class="metric">
+  <span>Stop Loss</span>
+  <strong id="sl">-</strong>
+</div>
+<p class="small" id="reason">Menunggu data pasar.</p>
+</section>
+
+<section class="card">
+<h2>Indikator Teknis</h2>
+<div class="metric"><span>EMA 20 (M15)</span><strong id="ema20">-</strong></div>
+<div class="metric"><span>EMA 50 (M15)</span><strong id="ema50">-</strong></div>
+<div class="metric"><span>EMA 200 (M15)</span><strong id="ema200">-</strong></div>
+<div class="metric"><span>RSI 14 (M15)</span><strong id="rsi">-</strong></div>
+<div class="metric"><span>MACD (M15)</span><strong id="macd">-</strong></div>
+<div class="metric"><span>ATR 14 (M15)</span><strong id="atr">-</strong></div>
+</section>
+
+<section class="card">
+<h2>Informasi Scanner</h2>
 <p class="small">
-Analisis awal. Belum terhubung ke sumber data harga.
+Data diambil dari Twelve Data melalui server Vercel.
+Indikator dihitung dari candle yang diterima.
+Skor adalah skor konfirmasi teknis, bukan probabilitas profit.
+Sinyal bukan jaminan keuntungan.
 </p>
+<p class="small" id="updated">Belum ada pembaruan.</p>
 </section>
 
 </main>
 
 <script>
-document.getElementById("analyze").onclick = function() {
-  document.getElementById("status").textContent =
-    "Dashboard siap. Menunggu integrasi data Forex.";
+const $ = id => document.getElementById(id);
 
-  document.getElementById("signal").textContent = "NO TRADE";
-  document.getElementById("score").textContent = "0/100";
-};
+function ema(values, period) {
+  if (values.length < period) return [];
+  const k = 2 / (period + 1);
+  let result = [];
+  let current = values.slice(0, period)
+    .reduce((a,b) => a+b, 0) / period;
+
+  result.push(current);
+
+  for (let i = period; i < values.length; i++) {
+    current = values[i] * k + current * (1-k);
+    result.push(current);
+  }
+  return result;
+}
+
+function rsi(values, period=14) {
+  if (values.length <= period) return null;
+
+  let gains = 0, losses = 0;
+
+  for (let i=values.length-period; i<values.length; i++) {
+    const change = values[i] - values[i-1];
+    if (change > 0) gains += change;
+    else losses -= change;
+  }
+
+  const avgGain = gains / period;
+  const avgLoss = losses / period;
+
+  if (avgLoss === 0) return avgGain === 0 ? 50 : 100;
+
+  return 100 - (100 / (1 + avgGain/avgLoss));
+}
+
+function atr(candles, period=14) {
+  if (candles.length <= period) return null;
+
+  const ranges = [];
+
+  for (let i=1; i<candles.length; i++) {
+    const c = candles[i];
+    const prev = candles[i-1];
+
+    ranges.push(Math.max(
+      c.high-c.low,
+      Math.abs(c.high-prev.close),
+      Math.abs(c.low-prev.close)
+    ));
+  }
+
+  return ranges.slice(-period)
+    .reduce((a,b)=>a+b,0) / period;
+}
+
+function macd(values) {
+  const fast = ema(values,12);
+  const slow = ema(values,26);
+
+  if (!fast.length || !slow.length) return null;
+
+  const offset = 26-12;
+  const line = [];
+
+  for (let i=0; i<slow.length; i++) {
+    line.push(fast[i+offset]-slow[i]);
+  }
+
+  const signal = ema(line,9);
+
+  if (!signal.length) return null;
+
+  return {
+    line:line[line.length-1],
+    signal:signal[signal.length-1],
+    histogram:line[line.length-1]-signal[signal.length-1]
+  };
+}
+
+function analyzeCandles(candles) {
+  if (!Array.isArray(candles) || candles.length < 205) {
+    throw new Error("Data candle kurang dari 205. Periksa paket API atau data pair.");
+  }
+
+  const closes = candles.map(c=>c.close);
+
+  const e20 = ema(closes,20);
+  const e50 = ema(closes,50);
+  const e200 = ema(closes,200);
+
+  const last = closes[closes.length-1];
+  const v20 = e20[e20.length-1];
+  const v50 = e50[e50.length-1];
+  const v200 = e200[e200.length-1];
+
+  let direction = "SIDEWAYS";
+
+  if (last > v20 && v20 > v50 && v50 > v200) {
+    direction = "BUY";
+  } else if (last < v20 && v20 < v50 && v50 < v200) {
+    direction = "SELL";
+  }
+
+  return {
+    direction,
+    price:last,
+    ema20:v20,
+    ema50:v50,
+    ema200:v200,
+    rsi:rsi(closes),
+    macd:macd(closes),
+    atr:atr(candles)
+  };
+}
+
+async function getCandles(symbol, interval) {
+  const url = "/api/forex?symbol=" +
+    encodeURIComponent(symbol) +
+    "&interval=" + encodeURIComponent(interval);
+
+  const response = await fetch(url);
+  const data = await response.json();
+
+  if (!response.ok || data.status !== "success" || !data.values) {
+    throw new Error(data.error || "Gagal mengambil " + interval);
+  }
+
+  // Twelve Data mengirim candle terbaru lebih dahulu.
+  // Balik urutan supaya indikator dihitung dari lama ke baru.
+  const candles = data.values.map(c=>({
+    open:Number(c.open),
+    high:Number(c.high),
+    low:Number(c.low),
+    close:Number(c.close)
+  })).reverse();
+
+  if (candles.some(c =>
+    !Number.isFinite(c.open) ||
+    !Number.isFinite(c.high) ||
+    !Number.isFinite(c.low) ||
+    !Number.isFinite(c.close)
+  )) {
+    throw new Error("Data candle tidak valid.");
+  }
+
+  return candles;
+}
+
+function showDirection(id, direction) {
+  const el = $(id);
+  el.textContent = direction;
+  el.className = "value " +
+    (direction==="BUY" ? "green" :
+     direction==="SELL" ? "red" : "yellow");
+}
+
+function formatPrice(value) {
+  if (value == null || !Number.isFinite(value)) return "-";
+  return value.toFixed(value >= 100 ? 3 : 5);
+}
+
+async function runAnalysis() {
+  const button = $("analyze");
+  button.disabled = true;
+  button.textContent = "MENGANALISIS...";
+
+  $("status").textContent = "Mengambil data harga dari Twelve Data...";
+  $("reason").textContent = "Sedang menghitung indikator.";
+
+  $("signal").textContent = "NO TRADE";
+  $("score").textContent = "0/100";
+  ["price","entry","tp","sl","ema20","ema50","ema200","rsi","macd","atr"]
+    .forEach(id => $(id).textContent="-");
+
+  const pair = $("pair").value;
+  const symbol = pair.slice(0,3) + "/" + pair.slice(3,6);
+
+  try {
+    const [c4,c1,c15,c5] = await Promise.all([
+      getCandles(symbol,"4h"),
+      getCandles(symbol,"1h"),
+      getCandles(symbol,"15min"),
+      getCandles(symbol,"5min")
+    ]);
+
+    $("status").textContent = "Menghitung indikator teknis...";
+
+    const h4 = analyzeCandles(c4);
+    const h1 = analyzeCandles(c1);
+    const m15 = analyzeCandles(c15);
+    const m5 = analyzeCandles(c5);
+
+    showDirection("h4",h4.direction);
+    showDirection("h1",h1.direction);
+    showDirection("m15",m15.direction);
+    showDirection("m5",m5.direction);
+
+    $("price").textContent = formatPrice(m5.price);
+    $("ema20").textContent = formatPrice(m15.ema20);
+    $("ema50").textContent = formatPrice(m15.ema50);
+    $("ema200").textContent = formatPrice(m15.ema200);
+    $("rsi").textContent = m15.rsi?.toFixed(2) ?? "-";
+    $("macd").textContent = m15.macd ?
+      m15.macd.histogram.toFixed(6) : "-";
+    $("atr").textContent = formatPrice(m15.atr);
+
+    let score = 0;
+
+    if (h4.direction === h1.direction &&
+        h4.direction !== "SIDEWAYS") score += 25;
+
+    if (h1.direction === m15.direction &&
+        h1.direction !== "SIDEWAYS") score += 25;
+
+    if (m15.direction === m5.direction &&
+        m15.direction !== "SIDEWAYS") score += 20;
+
+    const direction = h4.direction;
+
+    if (direction === "BUY" && m15.macd &&
+        m15.macd.histogram > 0) score += 15;
+
+    if (direction === "SELL" && m15.macd &&
+        m15.macd.histogram < 0) score += 15;
+
+    if (direction === "BUY" && m15.rsi >= 50 &&
+        m15.rsi < 75) score += 15;
+
+    if (direction === "SELL" && m15.rsi <= 50 &&
+        m15.rsi > 25) score += 15;
+
+    score = Math.min(100,score);
+
+    const aligned =
+      h4.direction === h1.direction &&
+      h1.direction === m15.direction &&
+      m15.direction === m5.direction &&
+      direction !== "SIDEWAYS";
+
+    let signal = "NO TRADE";
+    let reason = "Timeframe belum searah atau konfirmasi belum cukup.";
+
+    if (aligned && score >= 70 && m15.atr > 0) {
+      signal = direction;
+      reason = "H4, H1, M15, dan M5 searah. Konfirmasi teknis terpenuhi.";
+    }
+
+    $("signal").textContent = signal;
+    $("signal").className = "value " +
+      (signal==="BUY" ? "green" :
+       signal==="SELL" ? "red" : "yellow");
+
+    $("score").textContent = score + "/100";
+    $("reason").textContent = reason;
+
+    if (signal !== "NO TRADE") {
+      const entry = m5.price;
+      const distance = m15.atr;
+
+      $("entry").textContent = formatPrice(entry);
+
+      if (signal === "BUY") {
+        $("tp").textContent = formatPrice(entry + distance*1.5);
+        $("sl").textContent = formatPrice(entry - distance);
+      } else {
+        $("tp").textContent = formatPrice(entry - distance*1.5);
+        $("sl").textContent = formatPrice(entry + distance);
+      }
+    }
+
+    $("status").textContent =
+      "Analisis selesai. Data berhasil diterima.";
+
+    $("updated").textContent =
+      "Pembaruan: " + new Date().toLocaleString("id-ID");
+
+  } catch (error) {
+    $("status").textContent = "Gagal: " + error.message;
+    $("reason").textContent =
+      "Periksa koneksi API, kuota Twelve Data, pair, dan timeframe.";
+
+    $("signal").textContent = "NO TRADE";
+    $("signal").className = "value yellow";
+  } finally {
+    button.disabled = false;
+    button.textContent = "MULAI ANALISIS";
+  }
+}
+
+$("analyze").addEventListener("click",runAnalysis);
 </script>
 </body>
 </html>
