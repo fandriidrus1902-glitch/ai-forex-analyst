@@ -1,0 +1,149 @@
+
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Forex Analyst</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#101820;
+  --card:#1b2934;
+  --line:#344653;
+  --text:#edf5f8;
+  --muted:#a9bbc5;
+  --green:#28c995;
+  --red:#ff6878;
+}
+* { box-sizing:border-box }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,sans-serif;
+}
+main {
+  max-width:760px;
+  margin:auto;
+  padding:20px 15px;
+}
+h1 { font-size:25px; margin-bottom:5px }
+h2 { font-size:18px }
+p { color:var(--muted) }
+.card {
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:16px;
+  margin-top:15px;
+}
+select,button {
+  width:100%;
+  padding:12px;
+  margin-top:8px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  font-size:16px;
+}
+select {
+  background:#263946;
+  color:white;
+}
+button {
+  background:#167baf;
+  color:white;
+  font-weight:bold;
+}
+.grid {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:10px;
+}
+.item {
+  background:#243540;
+  padding:12px;
+  border-radius:8px;
+}
+.value {
+  font-size:19px;
+  font-weight:bold;
+  margin-top:5px;
+}
+.green { color:var(--green) }
+.red { color:var(--red) }
+.small { font-size:12px }
+</style>
+</head>
+<body>
+<main>
+<h1>AI Forex Analyst</h1>
+<p>Multi-Timeframe Forex Market Analysis</p>
+
+<section class="card">
+<h2>Pengaturan Analisis</h2>
+
+<label for="pair">Pasangan Forex</label>
+<select id="pair">
+  <option>EURUSD</option>
+  <option>GBPUSD</option>
+  <option>USDJPY</option>
+  <option>AUDUSD</option>
+  <option>USDCAD</option>
+  <option>USDCHF</option>
+  <option>NZDUSD</option>
+  <option>XAUUSD</option>
+</select>
+
+<button id="analyze">Mulai Analisis</button>
+<p id="status">Menunggu analisis...</p>
+</section>
+
+<section class="card">
+<h2>Hasil Analisis Multi-Timeframe</h2>
+<div class="grid">
+  <div class="item">
+    <div>H4 — Tren utama</div>
+    <div class="value" id="h4">-</div>
+  </div>
+  <div class="item">
+    <div>H1 — Konfirmasi</div>
+    <div class="value" id="h1">-</div>
+  </div>
+  <div class="item">
+    <div>M15 — Setup</div>
+    <div class="value" id="m15">-</div>
+  </div>
+  <div class="item">
+    <div>M5 — Entry</div>
+    <div class="value" id="m5">-</div>
+  </div>
+</div>
+</section>
+
+<section class="card">
+<h2>Sinyal Trading</h2>
+<div class="value" id="signal">NO TRADE</div>
+<p>Skor kekuatan sinyal: <strong id="score">0/100</strong></p>
+<p>Harga: <span id="price">-</span></p>
+<p>Entry: <span id="entry">-</span></p>
+<p>Take Profit: <span id="tp">-</span></p>
+<p>Stop Loss: <span id="sl">-</span></p>
+<p class="small">
+Analisis awal. Belum terhubung ke sumber data harga.
+</p>
+</section>
+
+</main>
+
+<script>
+document.getElementById("analyze").onclick = function() {
+  document.getElementById("status").textContent =
+    "Dashboard siap. Menunggu integrasi data Forex.";
+
+  document.getElementById("signal").textContent = "NO TRADE";
+  document.getElementById("score").textContent = "0/100";
+};
+</script>
+</body>
+</html>
