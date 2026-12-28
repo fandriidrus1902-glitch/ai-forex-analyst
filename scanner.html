@@ -1,0 +1,513 @@
+
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Forex Analyst PRO MAX</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b1220;
+  --card:#151f30;
+  --line:#2b3a50;
+  --text:#edf4ff;
+  --muted:#9aabc2;
+  --green:#16c784;
+  --red:#ea5964;
+  --yellow:#f0b90b;
+  --blue:#3998ff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:16px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+main{max-width:1100px;margin:auto}
+h1{font-size:25px;margin:8px 0}
+.subtitle{color:var(--muted);font-size:13px}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:15px;
+  margin:14px 0;
+}
+.row{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+button{
+  border:0;
+  border-radius:9px;
+  padding:12px 17px;
+  font-weight:bold;
+  background:var(--blue);
+  color:white;
+  cursor:pointer;
+}
+button:disabled{opacity:.45}
+.status{color:var(--yellow);font-size:14px}
+.small{font-size:12px;color:var(--muted)}
+.progress{
+  height:9px;
+  background:#263348;
+  border-radius:20px;
+  overflow:hidden;
+  margin-top:10px;
+}
+.bar{
+  height:100%;
+  width:0%;
+  background:var(--green);
+  transition:width .3s;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  min-width:650px;
+  font-size:13px;
+}
+th,td{
+  padding:12px 9px;
+  border-bottom:1px solid var(--line);
+  text-align:left;
+}
+th{color:var(--muted)}
+.table-wrap{overflow-x:auto}
+.signal-buy{color:var(--green);font-weight:bold}
+.signal-sell{color:var(--red);font-weight:bold}
+.signal-none{color:var(--yellow);font-weight:bold}
+.score{font-weight:bold}
+#error{color:var(--red)}
+</style>
+</head>
+<body>
+<main>
+  <h1>⚡ AI Forex Analyst PRO MAX</h1>
+  <div class="subtitle">
+    Multi-pair scanner · Multi-timeframe · Technical ranking
+  </div>
+
+  <section class="card">
+    <div class="row">
+      <div>
+        <b>Status Scanner</b>
+        <div id="status" class="status">Siap memulai analisis.</div>
+      </div>
+      <button id="start">MULAI SCAN</button>
+    </div>
+    <div class="progress"><div id="bar" class="bar"></div></div>
+    <p class="small" id="progressText">Belum ada pemindaian.</p>
+    <p class="small">Pemindaian otomatis setiap 60 menit setelah satu siklus selesai.</p>
+    <p id="error"></p>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <b>Ranking Sinyal Forex</b>
+      <span class="small" id="updated">Belum diperbarui</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Pair</th>
+            <th>Sinyal</th>
+            <th>Skor</th>
+            <th>Harga</th>
+            <th>H4</th>
+            <th>H1</th>
+            <th>M15</th>
+            <th>M5</th>
+          </tr>
+        </thead>
+        <tbody id="results">
+          <tr><td colspan="9">Belum ada hasil scan.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <b>Detail Analisis</b>
+    <div id="details" class="small" style="margin-top:12px">
+      Hasil indikator akan muncul di sini.
+    </div>
+  </section>
+
+  <section class="card">
+    <b>Riwayat Sinyal Sesi Ini</b>
+    <div id="history" class="small" style="margin-top:10px">
+      Belum ada riwayat.
+    </div>
+  </section>
+
+  <p class="small">
+    Catatan: Skor adalah nilai kesesuaian indikator teknikal,
+    bukan probabilitas keuntungan. Sinyal bukan jaminan profit.
+    Gunakan hanya untuk analisis pribadi.
+  </p>
+</main>
+
+<script>
+const PAIRS = [
+  "EUR/USD","GBP/USD","USD/JPY","AUD/USD",
+  "USD/CAD","USD/CHF","NZD/USD","XAU/USD"
+];
+
+const TIMEFRAMES = ["4h","1h","15min","5min"];
+const WAIT_BETWEEN_GROUPS = 65000;
+const AUTO_REFRESH = 60 * 60 * 1000;
+
+let running = false;
+let timer = null;
+let history = [];
+
+const $ = id => document.getElementById(id);
+
+function sleep(ms){
+  return new Promise(resolve => setTimeout(resolve,ms));
+}
+
+function setStatus(message){
+  $("status").textContent = message;
+}
+
+function direction(value){
+  return value;
+}
+
+function ema(values, period){
+  if(values.length < period) return null;
+  const multiplier = 2 / (period + 1);
+  let result = values.slice(0,period)
+    .reduce((a,b)=>a+b,0)/period;
+
+  for(let i=period;i<values.length;i++){
+    result = (values[i]-result)*multiplier+result;
+  }
+  return result;
+}
+
+function calculateRSI(values, period=14){
+  if(values.length <= period) return null;
+  let gains=0, losses=0;
+
+  for(let i=values.length-period;i<values.length;i++){
+    const change=values[i]-values[i-1];
+    if(change>0) gains+=change;
+    else losses-=change;
+  }
+
+  if(losses===0) return 100;
+  const rs=gains/losses;
+  return 100-(100/(1+rs));
+}
+
+function calculateATR(candles,period=14){
+  if(candles.length<=period) return null;
+  const ranges=[];
+
+  for(let i=1;i<candles.length;i++){
+    const high=candles[i].high;
+    const low=candles[i].low;
+    const previous=candles[i-1].close;
+
+    ranges.push(Math.max(
+      high-low,
+      Math.abs(high-previous),
+      Math.abs(low-previous)
+    ));
+  }
+
+  return ranges.slice(-period)
+    .reduce((a,b)=>a+b,0)/period;
+}
+
+function analyze(candles){
+  const closes=candles.map(c=>c.close);
+  const last=closes[closes.length-1];
+
+  const e20=ema(closes,20);
+  const e50=ema(closes,50);
+  const e200=ema(closes,200);
+  const rsi=calculateRSI(closes);
+  const atr=calculateATR(candles);
+
+  if([e20,e50,e200,rsi,atr].some(v=>v===null)){
+    throw new Error("Data candle belum cukup");
+  }
+
+  let trend="SIDEWAYS";
+  if(last>e20 && e20>e50 && e50>e200){
+    trend="BUY";
+  }else if(last<e20 && e20<e50 && e50<e200){
+    trend="SELL";
+  }
+
+  let score=0;
+
+  if(trend!=="SIDEWAYS") score+=40;
+  if(trend==="BUY" && rsi>=50 && rsi<=70) score+=25;
+  if(trend==="SELL" && rsi<=50 && rsi>=30) score+=25;
+  if(trend==="BUY" && last>e20) score+=20;
+  if(trend==="SELL" && last<e20) score+=20;
+  if(rsi>25 && rsi<75) score+=15;
+
+  return {
+    trend,
+    score:Math.min(score,100),
+    price:last,
+    ema20:e20,
+    ema50:e50,
+    ema200:e200,
+    rsi,
+    atr
+  };
+}
+
+async function getCandles(symbol,interval){
+  const url="/api/forex?symbol="+
+    encodeURIComponent(symbol)+
+    "&interval="+encodeURIComponent(interval);
+
+  const response=await fetch(url,{cache:"no-store"});
+  const data=await response.json();
+
+  if(!response.ok || data.status!=="success"){
+    throw new Error(data.error || "Gagal mengambil data "+symbol);
+  }
+
+  if(!Array.isArray(data.values)){
+    throw new Error("Format data tidak valid");
+  }
+
+  return data.values.map(c=>({
+    time:c.datetime,
+    open:Number(c.open),
+    high:Number(c.high),
+    low:Number(c.low),
+    close:Number(c.close)
+  })).reverse();
+}
+
+async function analyzePair(symbol){
+  const analyses={};
+
+  for(const tf of TIMEFRAMES){
+    const candles=await getCandles(symbol,tf);
+    analyses[tf]=analyze(candles);
+  }
+
+  const directions=TIMEFRAMES.map(tf=>analyses[tf].trend);
+  const allBuy=directions.every(x=>x==="BUY");
+  const allSell=directions.every(x=>x==="SELL");
+
+  const averageScore=Math.round(
+    TIMEFRAMES.reduce((sum,tf)=>sum+analyses[tf].score,0)/4
+  );
+
+  let signal="NO TRADE";
+
+  if(allBuy) signal="BUY";
+  if(allSell) signal="SELL";
+
+  const score=signal==="NO TRADE"
+    ? Math.min(averageScore,69)
+    : averageScore;
+
+  const main=analyses["1h"];
+  let entry=null,tp=null,sl=null;
+
+  if(signal==="BUY"){
+    entry=main.price;
+    sl=entry-(main.atr*1.5);
+    tp=entry+(main.atr*2);
+  }
+
+  if(signal==="SELL"){
+    entry=main.price;
+    sl=entry+(main.atr*1.5);
+    tp=entry-(main.atr*2);
+  }
+
+  return {
+    symbol,signal,score,
+    price:main.price,
+    analyses,entry,tp,sl
+  };
+}
+
+function formatPrice(value){
+  if(value===null || value===undefined) return "-";
+  return Number(value).toFixed(5);
+}
+
+function signalClass(signal){
+  if(signal==="BUY") return "signal-buy";
+  if(signal==="SELL") return "signal-sell";
+  return "signal-none";
+}
+
+function renderResults(){
+  const sorted=[...Object.values(results)]
+    .sort((a,b)=>b.score-a.score);
+
+  if(!sorted.length) return;
+
+  $("results").innerHTML=sorted.map((item,index)=>`
+    <tr>
+      <td>${index+1}</td>
+      <td><b>${item.symbol}</b></td>
+      <td class="${signalClass(item.signal)}">${item.signal}</td>
+      <td class="score">${item.score}/100</td>
+      <td>${formatPrice(item.price)}</td>
+      <td>${item.analyses["4h"].trend}</td>
+      <td>${item.analyses["1h"].trend}</td>
+      <td>${item.analyses["15min"].trend}</td>
+      <td>${item.analyses["5min"].trend}</td>
+    </tr>
+  `).join("");
+
+  $("details").innerHTML=sorted.map(item=>`
+    <div style="padding:12px;border-bottom:1px solid var(--line)">
+      <b>${item.symbol} — ${item.signal}</b>
+      <p>Skor teknikal: ${item.score}/100</p>
+      <p>Harga: ${formatPrice(item.price)}</p>
+      <p>RSI H1: ${item.analyses["1h"].rsi.toFixed(2)}</p>
+      <p>EMA20 H1: ${formatPrice(item.analyses["1h"].ema20)}</p>
+      <p>EMA50 H1: ${formatPrice(item.analyses["1h"].ema50)}</p>
+      <p>EMA200 H1: ${formatPrice(item.analyses["1h"].ema200)}</p>
+      <p>ATR H1: ${formatPrice(item.analyses["1h"].atr)}</p>
+      <p>Entry: ${formatPrice(item.entry)}</p>
+      <p>Take Profit: ${formatPrice(item.tp)}</p>
+      <p>Stop Loss: ${formatPrice(item.sl)}</p>
+    </div>
+  `).join("");
+}
+
+const results={};
+
+function saveHistory(items){
+  const now=new Date().toLocaleString("id-ID");
+
+  items.forEach(item=>{
+    history.unshift({
+      time:now,
+      symbol:item.symbol,
+      signal:item.signal,
+      score:item.score
+    });
+  });
+
+  history=history.slice(0,30);
+
+  $("history").innerHTML=history.map(item=>`
+    <div style="padding:7px;border-bottom:1px solid var(--line)">
+      ${item.time} — <b>${item.symbol}</b> —
+      ${item.signal} — ${item.score}/100
+    </div>
+  `).join("");
+}
+
+async function runScanner(){
+  if(running) return;
+
+  running=true;
+  $("start").disabled=true;
+  $("error").textContent="";
+  $("bar").style.width="0%";
+
+  for(const key of Object.keys(results)){
+    delete results[key];
+  }
+
+  $("results").innerHTML=
+    '<tr><td colspan="9">Sedang menganalisis...</td></tr>';
+
+  const completed=[];
+
+  try{
+    for(let group=0;group<4;group++){
+      const batch=PAIRS.slice(group*2,group*2+2);
+
+      setStatus(
+        "Memindai kelompok "+(group+1)+"/4: "+batch.join(", ")
+      );
+
+      $("progressText").textContent=
+        "Kelompok "+(group+1)+" dari 4. Mohon tunggu.";
+
+      const batchResults=await Promise.all(
+        batch.map(async symbol=>{
+          try{
+            return await analyzePair(symbol);
+          }catch(error){
+            return {symbol,error:error.message};
+          }
+        })
+      );
+
+      for(const item of batchResults){
+        if(item.error){
+          $("error").textContent+=
+            item.symbol+": "+item.error+" | ";
+        }else{
+          results[item.symbol]=item;
+          completed.push(item);
+        }
+      }
+
+      renderResults();
+
+      $("bar").style.width=
+        ((group+1)/4*100)+"%";
+
+      if(group<3){
+        setStatus(
+          "Jeda 65 detik untuk menjaga batas API..."
+        );
+        await sleep(WAIT_BETWEEN_GROUPS);
+      }
+    }
+
+    if(completed.length){
+      saveHistory(completed);
+      $("updated").textContent=
+        "Diperbarui: "+new Date().toLocaleString("id-ID");
+    }
+
+    setStatus(
+      "Selesai. Berhasil menganalisis "+
+      completed.length+" dari 8 pair."
+    );
+
+    $("progressText").textContent=
+      "Pemindaian selesai.";
+
+  }catch(error){
+    setStatus("Pemindaian mengalami kendala.");
+    $("error").textContent=error.message;
+  }finally{
+    running=false;
+    $("start").disabled=false;
+
+    clearTimeout(timer);
+    timer=setTimeout(runScanner,AUTO_REFRESH);
+  }
+}
+
+$("start").addEventListener("click",()=>{
+  clearTimeout(timer);
+  runScanner();
+});
+</script>
+</body>
+</html>
